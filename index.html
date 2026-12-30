@@ -36,7 +36,7 @@ button.main{background:#44291d;color:#fff;font-weight:700}
   <div id="form"></div>
   <button class="main" id="send">填好了，送出給設計師</button>
   <button id="copy">複製全部答案</button>
-  <div id="msg">按「送出」後請選 LINE，傳給您的設計師</div>
+  <div id="msg">按「送出」後，答案會透過 FormSubmit 寄到設計師信箱</div>
   <textarea id="out" readonly></textarea>
 </main>
 <script>
@@ -181,12 +181,31 @@ async function copy(t) {
   catch (e) { showText(t); }
 }
 $('copy').onclick = () => { const t = report(); t ? copy(t) : msg('還沒有填任何內容'); };
+// 與 interiordesign 表單使用同一組 FormSubmit 收件代碼
+const ENDPOINT = 'https://formsubmit.co/ajax/04a29de3057c74f1353b5bf175a82493';
 $('send').onclick = async () => {
   const t = report();
   if (!t) return msg('還沒有填任何內容');
-  if (!navigator.share) return copy(t);
-  try { await navigator.share({ text: t }); msg('請確認訊息已傳給設計師'); }
-  catch (e) { if (e.name !== 'AbortError') copy(t); }
+  const who = (data['0.0.1'] || '').trim();
+  if (!who) return msg('請先在最上面填「您的稱呼」，設計師才知道是誰');
+  const btn = $('send');
+  btn.disabled = true; btn.textContent = '傳送中...';
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ _subject: '【新收到】居家需求問卷 - ' + who, _captcha: 'false', _template: 'box', '問卷內容': t })
+    });
+    const out = await res.json();
+    if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || res.status);
+    btn.textContent = '已送出，謝謝您';
+    msg('設計師已收到。若有修改，可改完再送一次。');
+    setTimeout(() => { btn.disabled = false; btn.textContent = '修改後重新送出'; }, 5000);
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false; btn.textContent = '重新送出';
+    msg('送出失敗。請按「複製全部答案」，用 LINE 傳給設計師。');
+  }
 };
 </script>
 </body>
