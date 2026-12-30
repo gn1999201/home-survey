@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>暖宅良寓｜居家需求問卷</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4f0;color:#262626;font:16px/1.6 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:#44291d;color:#fff;text-align:center;padding:22px 16px}
+header h1{margin:0;font-size:21px;letter-spacing:2px}
+header p{margin:8px 0 0;font-size:14px;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+h2{font-size:18px;margin:24px 4px 8px;color:#44291d}
+.q{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px}
+.t{font-weight:700;margin-bottom:6px}
+.g{font-size:14px;color:#666;margin-top:8px}
+label.c{display:flex;gap:10px;align-items:flex-start;padding:7px 0}
+label.c input{width:22px;height:22px;flex:none;margin:2px 0;accent-color:#44291d}
+label.f{display:block;font-size:14px;color:#666;margin-top:8px}
+input[type=text],textarea{display:block;width:100%;font:inherit;font-size:16px;padding:9px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#262626}
+textarea{min-height:80px}
+button{width:100%;padding:15px;border-radius:10px;border:1px solid #44291d;background:#fff;color:#44291d;font-size:17px;margin-top:10px}
+button.main{background:#44291d;color:#fff;font-weight:700}
+#msg{text-align:center;color:#666;font-size:14px;min-height:22px;margin-top:8px}
+#out{display:none;margin-top:8px;min-height:220px}
+</style>
+</head>
+<body>
+<header>
+  <h1>暖宅良寓　居家需求問卷</h1>
+  <p>直接勾選、填寫，內容會自動存在您的手機。<br>還沒想好的題目可以先空著，我們再一起討論。</p>
+</header>
+<main>
+  <div id="form"></div>
+  <button class="main" id="send">填好了，送出給設計師</button>
+  <button id="copy">複製全部答案</button>
+  <div id="msg">按「送出」後請選 LINE，傳給您的設計師</div>
+  <textarea id="out" readonly></textarea>
+</main>
+<script>
+// 題目：[標題, ...欄位]；陣列 = 勾選（第一個字串是小標），字串 = 填寫欄
+const o = (label, s) => [label, ...s.split('|')];
+const sections = [
+ ['填寫人', [['基本資料','填寫日期','您的稱呼','案件地點']]],
+ ['一、基本需求', [
+  ['同住成員','大人（位）','小孩（位數與年齡）','長輩（位）'],
+  ['未來 3–5 年的規劃', o('','沒有|生小孩|長輩同住|還不確定')],
+  ['有沒有養寵物？', o('','沒有|貓|狗|其他'), o('需要','貓砂盆位置|貓門|防抓材質|止滑地板')],
+  ['喜歡的風格（可另外傳照片）', o('','現代簡約|北歐|日式／無印|工業風|奶油風'), '其他']]],
+ ['二、商用設備與用水', [
+  ['商用烤箱型號與使用習慣','品牌型號', o('','已購買|尚未購買'), o('蒸氣功能','需要|不需要'), '每週使用次數'],
+  ['商用冰箱（參考規格：四門，寬 122 × 深 85 × 高 205 公分，220V）', o('','就是這台|還在比較'), '型號', o('運轉聲音和散熱','可以接受|希望放在獨立空間')],
+  ['全室淨水想解決什麼問題？（可複選）', o('','除氯、雜質|水垢（軟水）|直接生飲（RO）|洗澡膚質|保護設備')],
+  ['希望的淨水方案', o('','基本：全戶過濾泥沙鐵鏽＋除氯|進階：基本＋軟水（減少水垢，保護蒸烤箱、熱水器）|完整：進階＋廚房直飲（RO）|不確定，請建議')],
+  ['淨水設備需定期換濾心、軟水機需補鹽', o('','可以接受|希望越省事越好')]]],
+ ['三、玄關', [
+  ['鞋子數量與需求','約幾雙', o('','有長靴|懸空放拖鞋|一日衣櫃（污衣櫃）')],
+  ['落塵區與穿鞋椅', o('落塵區','高低差|異材質拼接|不需要'), o('穿鞋椅','固定式|活動式|不需要')],
+  ['需要固定位置的物品', o('','吸塵器（壁掛充電）|行李箱|除濕機|安全帽|嬰兒推車'), '其他']]],
+ ['四、客廳', [
+  ['沙發','幾人座', o('','L 型|一般型')],
+  ['電視或投影', o('','電視|投影機＋布幕|都不需要'), '電視吋數'],
+  ['網路設備','路由器、數據機希望放在', o('需要實體網路孔','電視牆|房間|不需要')],
+  ['空調與換氣', o('冷氣','壁掛式|吊隱式'), o('其他設備','全熱交換器|吊隱式除濕機')],
+  ['窗簾', o('','布簾|紗簾|捲簾'), o('電動窗簾','要|不要')],
+  ['掃地機器人', o('','不使用|要|要，且需要自動上下水')]]],
+ ['五、餐廳與廚房', [
+  ['餐桌','幾人位','希望尺寸'],
+  ['中島', o('','要，含吧台座位|要，不需座位|不需要')],
+  ['爐具與排油煙', o('爐具','瓦斯爐|IH 爐|兩者都要'), o('下廚頻率','常煮|偶爾|很少'), o('油煙','大火快炒多|輕食為主')],
+  ['一般冰箱（除商用冰箱外）', o('','不需要|需要'), '型號／尺寸、開門方向'],
+  ['常用廚房家電（可複選）', o('','微波爐|氣炸鍋|家用烤箱|咖啡機|電鍋|洗碗機|攪拌機'), '其他'],
+  ['水槽下設備', o('','淨水器|瞬熱飲水機|廚餘機|不需要')]]],
+ ['六、臥室', [
+  ['床的尺寸', o('','標準雙人|Queen|King|單人')],
+  ['床頭插座與開關','每側插座幾個', o('','需要雙切開關')],
+  ['書桌或化妝台', o('','書桌|化妝台|不需要'), o('會用到','電腦|吹風機')],
+  ['衣櫃配置', o('','吊掛多|摺疊多|長洋裝／大衣|櫃頂放行李箱')]]],
+ ['七、浴室與陽台', [
+  ['浴室設備', o('','暖風機|免治馬桶|鏡櫃燈|除霧鏡|浴缸')],
+  ['洗衣與烘衣', o('擺放','上下堆疊|左右並排'), o('烘衣機','電熱|瓦斯型|不需要')],
+  ['陽台', o('','冷熱水龍頭|手洗槽|曬衣架')]]],
+ ['八、燈光與智能', [
+  ['色溫偏好', o('','暖光 3000K|自然光 4000K|白光|請設計師建議')],
+  ['燈具形式（可複選）', o('','嵌燈|軌道燈|吸頂燈|間接照明|吊燈')],
+  ['智能開關或智能家電', o('','要|不要|想了解'), '使用系統']]],
+ ['九、屋況與空間', [
+  ['熱水器', o('','天然氣|桶裝瓦斯|電熱|熱泵|要更換'), '容量'],
+  ['目前屋況', o('','新成屋|中古屋|漏水|壁癌'), '其他'],
+  ['房間用途', o('','主臥|小孩房|長輩房|客房|書房'), '其他'],
+  ['特殊收納（收藏品、書籍、運動用品等）','內容'],
+  ['環境困擾與改動', o('','西曬|噪音|想改動陽台或隔間'), '說明']]],
+ ['營業使用（自用者免填）', [
+  ['營業品項與產量','品項','一天烤幾盤','使用時段'],
+  ['工作檯面與儲藏','檯面長度（公分）','原料、成品存放'],
+  ['清洗需求', o('','第二個水槽|地板排水|洗碗機')]]],
+ ['十、其他', [
+  ['神明桌、風水或禁忌', o('','沒有|有'), '說明'],
+  ['其他想告訴設計師的事','內容']]]
+];
+
+const KEY = 'home-survey-v1';
+const LONG = ['內容'];
+let data = {};
+try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+function msg(t) { $('msg').textContent = t; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); msg('已自動儲存'); }
+  catch (e) { msg('這個瀏覽器無法儲存，請一次填完後送出'); }
+}
+let num = 0;
+sections.forEach(([head, qs], s) => {
+  $('form').append(el('h2', '', head));
+  qs.forEach(([title, ...parts], q) => {
+    const box = el('div', 'q');
+    box.append(el('div', 't', (s ? ++num + '. ' : '') + title));
+    parts.forEach((p, i) => {
+      const id = `${s}.${q}.${i}`;
+      if (Array.isArray(p)) {
+        const [label, ...opts] = p;
+        if (label) box.append(el('div', 'g', label));
+        opts.forEach((name, k) => {
+          const l = el('label', 'c'), c = el('input');
+          c.type = 'checkbox'; c.checked = !!data[`${id}.${k}`];
+          c.onchange = () => { data[`${id}.${k}`] = c.checked; save(); };
+          l.append(c, el('span', '', name)); box.append(l);
+        });
+      } else {
+        const l = el('label', 'f', p), f = el(LONG.includes(p) ? 'textarea' : 'input');
+        if (f.tagName === 'INPUT') f.type = 'text';
+        f.value = data[id] || '';
+        f.oninput = () => { data[id] = f.value; save(); };
+        l.append(f); box.append(l);
+      }
+    });
+    $('form').append(box);
+  });
+});
+
+// 只列出有填的題目
+function report() {
+  const out = ['【暖宅良寓 居家需求問卷】'];
+  let n = 0, done = 0, count = 0;
+  sections.forEach(([head, qs], s) => {
+    const block = [];
+    qs.forEach(([title, ...parts], q) => {
+      if (s) n++;
+      const ans = [];
+      parts.forEach((p, i) => {
+        const id = `${s}.${q}.${i}`;
+        if (Array.isArray(p)) {
+          const picked = p.slice(1).filter((x, k) => data[`${id}.${k}`]);
+          if (picked.length) ans.push((p[0] ? p[0] + '：' : '') + picked.join('、'));
+        } else if ((data[id] || '').trim()) ans.push(p + '：' + data[id].trim());
+      });
+      if (!ans.length) return;
+      if (s) done++;
+      count++;
+      block.push((s ? n + '. ' : '') + title + '\n　' + ans.join('；'));
+    });
+    if (block.length) out.push('\n— ' + head, ...block);
+  });
+  out.push(`\n（已填 ${done}／${n} 題）`);
+  return count ? out.join('\n') : '';
+}
+function showText(t) {
+  $('out').style.display = 'block'; $('out').value = t; $('out').select();
+  msg('請長按下方文字全選複製，再貼到 LINE 傳給設計師');
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); msg('已複製，請到 LINE 貼上傳給設計師'); }
+  catch (e) { showText(t); }
+}
+$('copy').onclick = () => { const t = report(); t ? copy(t) : msg('還沒有填任何內容'); };
+$('send').onclick = async () => {
+  const t = report();
+  if (!t) return msg('還沒有填任何內容');
+  if (!navigator.share) return copy(t);
+  try { await navigator.share({ text: t }); msg('請確認訊息已傳給設計師'); }
+  catch (e) { if (e.name !== 'AbortError') copy(t); }
+};
+</script>
+</body>
+</html>
